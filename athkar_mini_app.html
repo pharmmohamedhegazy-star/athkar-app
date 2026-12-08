@@ -146,8 +146,9 @@
   .card-bottom .counter{ align-self:auto; }
   .fadl-line{ flex:1; min-width:0; font-size:13.5px; line-height:1.9; color:var(--muted); margin:0; text-align:right; }
   .fadl-line b{ color:#8A6D2F; font-weight:600; }
+  [data-theme="dark"] .fadl-line b{ color:var(--gold); }
   .fadl-spacer{ flex:1; }
-  .listen-progress{ display:none; height:4px; background:rgba(30,91,69,.10); border-radius:99px; overflow:hidden; }
+  .listen-progress{ display:none; height:4px; background:var(--primary-soft); border-radius:99px; overflow:hidden; }
   .listen-progress.on{ display:block; }
   .listen-progress i{ display:block; height:100%; width:0; background:#C9A227; border-radius:99px; }
   .listen-time{ display:none; font-size:12px; color:var(--muted); text-align:right; }
@@ -173,6 +174,7 @@
   .now-badge i{ width:7px; height:7px; border-radius:50%; background:#C9A227; display:block; flex:none; }
   .now-badge.on{ display:inline-flex; }
   .card.now-playing{ border:2px solid #1E5B45; box-shadow:0 0 0 5px rgba(30,91,69,.13), 0 10px 26px rgba(30,91,69,.20); }
+  [data-theme="dark"] .card.now-playing{ border-color:var(--primary); box-shadow:0 0 0 5px rgba(143,193,166,.16); }
   .ap-dock{ position:fixed; inset-inline:0; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:60; display:none; }
   .ap-dock.on{ display:block; }
   .ap-dock-in{ max-width:560px; margin:0 auto; padding:0 16px; }
@@ -249,11 +251,6 @@
   [data-theme="dark"] .q-btn.primary{color:#0C1410;}
   .q-btn[disabled]{opacity:.4; cursor:default;}
   .q-btn[disabled]:active{transform:none;}
-  .q-danger-btn{
-    background:none; border:none; color:#B3261E; font-family:inherit;
-    font-size:14px; font-weight:700; cursor:pointer; padding:8px 0; min-height:44px;
-    text-align:right;
-  }
   .q-end p{margin:0;}
   /* سطر معلومات القارئ — وحده فوق الصورة: السورة يميناً، رقم الصفحة
      في الوسط، رقم الجزء شمالاً. لا عناصر تحكم فوق الصورة غيره */
@@ -277,11 +274,6 @@
   .q-dock .bar{height:4px; margin-top:5px;}
   .q-dock .b-picker{margin:0 0 6px;}
   .q-page{margin-top:0;}
-  .q-chip{
-    display:inline-block; font-size:12px; font-weight:700; color:var(--primary);
-    background:var(--primary-soft); border:1px solid var(--border);
-    border-radius:99px; padding:3px 12px; margin-bottom:8px;
-  }
   .q-page-card{
     background:#FFFDF7; border:1px solid rgba(30,91,69,.15); border-radius:18px;
     box-shadow:0 6px 20px rgba(34,48,42,.08); padding:10px;
@@ -5686,10 +5678,10 @@ function todayKey(){
 }
 function dayOfYear(){
   const now = new Date();
-  return Math.floor((now - new Date(now.getFullYear(),0,0)) / 86400000);
+  return Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
 }
 function esc(s){
-  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 function haptic(type){
   try{
@@ -5821,12 +5813,14 @@ function legacyCopy(text){
     return !!ok;
   }catch(e){ return false; }
 }
+let shareToastTimer = null;
 function showShareToast(msg){
   const t = document.getElementById("shareToast");
   if (!t) return;
   t.textContent = msg;
   t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2200);
+  clearTimeout(shareToastTimer);
+  shareToastTimer = setTimeout(() => t.classList.remove("show"), 2200);
 }
 function copyShareText(text){
   /* v5.9.1: خانة «نسخ النص» في قائمة المشاركة (طلب المالك) — لأي
@@ -5900,13 +5894,19 @@ function fmtClock(sec){
   const m = Math.floor(sec / 60), s = sec % 60;
   return toAr(m) + ":" + toAr(s < 10 ? "0" + s : s);
 }
+function releaseAudio(a){
+  if (!a) return;
+  try{ a.pause(); a.removeAttribute("src"); a.load(); }catch(e){}
+}
 function stopListen(){
-  if (listenAudio){ try{ listenAudio.pause(); }catch(e){} listenAudio = null; }
+  releaseAudio(listenAudio);
+  listenAudio = null;
   listenKey = null;
   syncListenUI();
 }
 function playClip(key){
-  if (listenAudio){ try{ listenAudio.pause(); }catch(e){} listenAudio = null; }
+  releaseAudio(listenAudio);
+  listenAudio = null;
   listenKey = key;
   const a = new Audio(AUDIO_SRC[key]);
   a.preload = "auto";
@@ -5956,7 +5956,8 @@ function syncListenUI(){
     const active = (k === listenKey && listenAudio);
     el.classList.toggle("on", !!active);
     if (active){
-      el.textContent = fmtClock(listenAudio.currentTime) + " من " + fmtClock(listenAudio.duration) +
+      const dur = (listenAudio.duration && isFinite(listenAudio.duration)) ? fmtClock(listenAudio.duration) : "…";
+      el.textContent = fmtClock(listenAudio.currentTime) + " من " + dur +
         " — بصوت " + AUDIO_RECITER[AUDIO_SEC[k]];
     }
   });
@@ -6058,8 +6059,9 @@ function syncAutoUI(){
 function cardHTML(item, withHint){
   const rem = counts[item.id];
   const done = rem === 0;
+  const fadlText = item.virtue || FADL[item.id] || "";
   SHARE_TEXTS["a:" + item.id] = sharePlain(item.text) +
-    (item.virtue ? "\n\n" + sharePlain(item.virtue) : "");
+    (fadlText ? "\n\n" + sharePlain(fadlText) : "");
   const counterHTML = '<div class="counter">' + (done ? '<span>✓</span>' :
       '<span class="rem">' + toAr(rem) + '</span><span class="rem-label">المتبقي</span>') + '</div>';
   /* v6.0: في أقسام الأذكار الثلاثة يجلس العداد في صف سفلي ثابت الركن في
@@ -6248,12 +6250,12 @@ function loadFaidaSeqAyah(set){
 function loadFaidaAyah(){
   if (!document.getElementById("faidaAyahBody")) return;
   const set = h => { const b = document.getElementById("faidaAyahBody"); if (b) b.innerHTML = h; };
-  let cache = null;
-  try{ cache = JSON.parse(localStorage.getItem(FAIDA_KEY) || "null"); }catch(e){}
-  if (cache && cache.date === todayKey() && cache.text && cache.tafsir){ set(faidaAyahHTML(cache)); return; }
   const range = faidaRange();
   if (!range){ loadFaidaSeqAyah(set); return; }
   const page = range.to;
+  let cache = null;
+  try{ cache = JSON.parse(localStorage.getItem(FAIDA_KEY) || "null"); }catch(e){}
+  if (cache && cache.date === todayKey() && cache.page === page && cache.text && cache.tafsir){ set(faidaAyahHTML(cache)); return; }
   fetch("https://api.alquran.cloud/v1/page/" + page + "/quran-uthmani")
     .then(r => { if (!r.ok) throw new Error("http"); return r.json(); })
     .then(j => {
@@ -6288,11 +6290,42 @@ function bindCards(){
 function tapItem(id){
   if (counts[id] === undefined || counts[id] <= 0) return;
   markHintSeen();
+  const hintEl = contentEl.querySelector(".tap-hint");
+  if (hintEl) hintEl.remove();
   counts[id] -= 1;
   persistCounts();
-  const justDone = counts[id] === 0;
+  const rem = counts[id];
+  const justDone = rem === 0;
   if (justDone) haptic("success"); else haptic("light");
-  if (currentTab === "wird") renderWird(); else renderSection(currentSection);
+  if (currentTab === "wird"){
+    renderWird();
+  } else {
+    const card = contentEl.querySelector('.card[data-id="' + id + '"]');
+    if (card){
+      const ctr = card.querySelector(".counter");
+      if (justDone){
+        card.classList.add("done");
+        if (ctr) ctr.innerHTML = '<span>✓</span>';
+        const p = sectionProgress(currentSection);
+        if (p.done === p.total && p.total > 0 && !document.getElementById("doneBanner")){
+          const data = ATHKAR_DATA[currentSection];
+          const bHtml = '<div class="done-banner" id="doneBanner">أتممتَ ' + esc(data.title) + ' — تقبّل الله منك 🤲</div>';
+          const div = contentEl.querySelector(".extra-divider");
+          if (div) div.insertAdjacentHTML("beforebegin", bHtml);
+          else {
+            const cardsEl = contentEl.querySelector(".cards");
+            if (cardsEl) cardsEl.insertAdjacentHTML("beforeend", bHtml);
+          }
+        }
+      } else if (ctr){
+        const remEl = ctr.querySelector(".rem");
+        if (remEl) remEl.textContent = toAr(rem);
+      }
+      updateProgressChip();
+    } else {
+      renderSection(currentSection);
+    }
+  }
   if (justDone) scheduleAdvance();
 }
 /* بعد إتمام ذكر: مرّر بلطف إلى البطاقة التالية غير المكتملة في القسم نفسه،
@@ -6529,7 +6562,7 @@ const qPrefetchSeen = new Set();
 let qPrefetchQueue = [], qPrefetchBusy = false;
 function queuePrefetch(pages){
   pages.forEach(n => {
-    if (validPage(n) && !qPrefetchSeen.has(n)){ qPrefetchSeen.add(n); qPrefetchQueue.push(n); }
+    if (validPage(n) && !qPrefetchSeen.has(n) && !qPrefetchQueue.includes(n)){ qPrefetchQueue.push(n); }
   });
   pumpPrefetch();
 }
@@ -6537,6 +6570,8 @@ function pumpPrefetch(){
   if (qPrefetchBusy) return;
   const n = qPrefetchQueue.shift();
   if (n == null) return;
+  if (qPrefetchSeen.has(n)){ pumpPrefetch(); return; }
+  qPrefetchSeen.add(n);
   qPrefetchBusy = true;
   const im = new Image();
   const next = () => { qPrefetchBusy = false; pumpPrefetch(); };
@@ -6651,10 +6686,6 @@ function renderQuran(){
   if (quranMode === "read" && qRange.from) renderQuranReader();
   else renderQuranHome();
 }
-function quranSectionHeadHTML(){
-  return '<div class="sec-head"><h2 class="sec-title">المصحف — ورد القرآن</h2>' +
-    '<p class="sec-date">' + esc(dateLine()) + '</p><p class="sec-date sec-hijri">' + esc(hijriLine()) + '</p></div>';
-}
 function renderQuranHome(){
   setReaderMode(false);
   /* تبويب المصحف بلا ترويسة عامة إطلاقاً (عنوان/تاريخ): مكررة مع شريط
@@ -6744,10 +6775,6 @@ function updateQuranHead(){
   if (bar) bar.style.width = quranProgressPct() + "%";
   document.getElementById("qPrev").disabled = idx <= 0;
   document.getElementById("qNext").disabled = idx < 0 || idx >= qPages.length - 1;
-}
-function quranGoTo(p){
-  const el = document.getElementById("qp" + p);
-  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 /* قارئ الورد بملء الشاشة: صفحة واحدة في كل مرة (أزرار/سحب RTL) والصورة
    كاملة داخل الشاشة بلا تمرير؛ بانر الإتمام يظهر عند آخر صفحة فقط */
@@ -6915,6 +6942,7 @@ function refreshMarker(wrap, p){
   wrap.querySelectorAll(".q-marker").forEach(el => el.remove());
   renderMarkerInto(wrap, p);
 }
+let mkToastTimer = null;
 function showMarkerToast(){
   let t = document.getElementById("mkToast");
   if (!t){
@@ -6924,7 +6952,8 @@ function showMarkerToast(){
   }
   t.textContent = "🔖 اتعلّمت علامة «هنا وقفت» على صفحة " + toAr(marker.page);
   t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2200);
+  clearTimeout(mkToastTimer);
+  mkToastTimer = setTimeout(() => t.classList.remove("show"), 2200);
 }
 function attachPageTools(wrap, p){
   renderMarkerInto(wrap, p);
@@ -7091,8 +7120,6 @@ function browseGo(p, dir){
   browsePage = p;
   persistBrowse();
   updateBrowseHead();
-  const chip = document.getElementById("bChip");
-  if (chip) chip.textContent = "صفحة " + toAr(p);
   const wrap = document.getElementById("bWrap");
   if (wrap){
     mountQuranImg(wrap, p);
