@@ -10,7 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -588,6 +589,16 @@
   }
   .mb-stats b{color:var(--primary);}
   .mb-hint{text-align:center; font-size:12px; color:var(--muted); margin-top:12px;}
+  .pwa-bar{ display:none; align-items:center; justify-content:space-between; gap:10px;
+    margin:10px 0 0; padding:10px 14px; border-radius:14px;
+    background:var(--card); border:1px solid var(--border); box-shadow:var(--shadow); }
+  .pwa-bar.on{ display:flex; }
+  .pwa-bar-txt{ flex:1; min-width:0; font-size:12.5px; color:var(--text); line-height:1.6; }
+  .pwa-bar-txt b{ color:var(--primary); }
+  .pwa-bar-btn{ flex:0 0 auto; border:none; border-radius:99px; background:var(--primary); color:#FFFDF8;
+    font-family:inherit; font-size:12.5px; font-weight:700; padding:7px 14px; cursor:pointer; }
+  [data-theme="dark"] .pwa-bar-btn{ color:#0C1410; }
+  .pwa-bar-x{ flex:0 0 auto; border:none; background:none; color:var(--muted); font-size:15px; cursor:pointer; padding:4px; }
 </style>
 </head>
 <body>
@@ -600,6 +611,11 @@
 </header>
 
 <main class="wrap">
+  <div class="pwa-bar" id="pwaBar">
+    <div class="pwa-bar-txt" id="pwaBarTxt"><b>📲 ثبّت مُذَكِّرٌ كتطبيق</b> — وصول أسرع ويعمل بدون إنترنت</div>
+    <button type="button" class="pwa-bar-btn" id="pwaInstallBtn" style="display:none">تثبيت</button>
+    <button type="button" class="pwa-bar-x" id="pwaCloseBtn" aria-label="إغلاق">✕</button>
+  </div>
   <div id="content"></div>
   <footer>مُذَكِّرٌ — رفيق وردك اليومي</footer>
 </main>
@@ -7639,8 +7655,45 @@ function init(){
     }
   }catch(e){}
   switchTab(initial);
+  initPwaInstall();
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
     navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+}
+function initPwaInstall(){
+  const bar = document.getElementById("pwaBar");
+  if (!bar) return;
+  const inTg = !!(tg && tg.initData);
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || !!window.navigator.standalone;
+  let dismissed = false;
+  try{ dismissed = !!localStorage.getItem("mudhakir_pwa_hide_v1"); }catch(e){}
+  if (inTg || standalone || dismissed) return;
+  const btn = document.getElementById("pwaInstallBtn");
+  const txt = document.getElementById("pwaBarTxt");
+  const closeBtn = document.getElementById("pwaCloseBtn");
+  let deferredPrompt = null;
+  closeBtn.addEventListener("click", () => {
+    bar.classList.remove("on");
+    try{ localStorage.setItem("mudhakir_pwa_hide_v1", "1"); }catch(e){}
+  });
+  window.addEventListener("beforeinstallprompt", ev => {
+    ev.preventDefault();
+    deferredPrompt = ev;
+    btn.style.display = "";
+    bar.classList.add("on");
+  });
+  btn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try{ await deferredPrompt.userChoice; }catch(e){}
+    deferredPrompt = null;
+    bar.classList.remove("on");
+  });
+  window.addEventListener("appinstalled", () => bar.classList.remove("on"));
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || "");
+  if (isIos && txt){
+    txt.innerHTML = '<b>📲 ثبّت مُذَكِّرٌ على الآيفون:</b> اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية»';
+    bar.classList.add("on");
   }
 }
 init();
