@@ -1,0 +1,21 @@
+{
+  "name": "مُذَكِّرٌ — الأذكار والورد اليومي",
+  "short_name": "مُذَكِّرٌ",
+  "description": "أذكار الصباح والمساء والنوم، المصحف والورد اليومي، الأحاديث والأدعية، والسبحة",
+  "start_url": "./athkar_mini_app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#FAF6EF",
+  "theme_color": "#1E5B45",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

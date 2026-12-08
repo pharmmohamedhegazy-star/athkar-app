@@ -6,6 +6,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>مُذَكِّرٌ — الأذكار والورد اليومي</title>
+<meta name="theme-color" content="#1E5B45" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -105,7 +110,11 @@
     background:var(--primary-soft); border:1px solid rgba(30,91,69,.28); color:var(--primary);
     display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
   .share-btn svg{ width:19px; height:19px; fill:var(--primary); display:block; }
-  .share-strip{ display:flex; justify-content:flex-end; margin-bottom:6px; }
+  .share-strip{ display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-bottom:6px; }
+  .fav-btn{ flex:0 0 auto; width:38px; height:38px; border-radius:50%; background:var(--primary-soft);
+    border:1px solid var(--border); color:var(--muted); font-size:18px; line-height:1;
+    display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  .fav-btn.on{ color:var(--gold); border-color:var(--gold); background:rgba(201,162,39,.12); }
   /* ===== قائمة المشاركة داخل التطبيق (v5.9) ===== */
   .share-overlay{ position:fixed; inset:0; background:rgba(34,48,42,.45); z-index:200;
     display:none; align-items:flex-end; justify-content:center; }
@@ -188,6 +197,9 @@
   .ap-pause-btn svg{ width:22px; height:22px; fill:#1F5138; }
   .ap-stop-btn{ background:rgba(255,253,248,.14); border:1.5px solid rgba(255,253,248,.45); }
   .ap-stop-btn svg{ width:20px; height:20px; fill:#FFFDF8; }
+  .ap-speed-btn{ height:34px; min-width:46px; padding:0 10px; border-radius:999px; flex:none; cursor:pointer;
+    background:rgba(255,253,248,.14); border:1.5px solid rgba(255,253,248,.45); color:#FFFDF8;
+    font-family:inherit; font-size:12.5px; font-weight:700; display:flex; align-items:center; justify-content:center; }
   .ap-dock-text{ flex:1; min-width:0; text-align:center; color:#FFFDF8; }
   .ap-dock-text .a{ font-size:16.5px; font-weight:700; }
   .ap-dock-text .b{ font-size:12px; color:rgba(255,253,248,.75); margin-top:2px; }
@@ -327,12 +339,17 @@
     font-family:inherit;
   }
   /* شريط «علامتي» داخل كتلة التنقّل: يختفي ويظهر معها، وضغطة تقفز للعلامة */
-  .q-marker-row{display:flex; justify-content:center; margin-bottom:8px;}
+  .q-marker-row{display:flex; justify-content:center; align-items:center; gap:6px; margin-bottom:8px;}
   .q-marker-chip{
     background:#C0392B; color:#fff; border:none; cursor:pointer;
     font-family:inherit; font-size:13px; font-weight:700;
     border-radius:99px; padding:8px 18px; min-height:40px;
     box-shadow:var(--shadow); white-space:nowrap;
+  }
+  .q-marker-del{
+    background:rgba(192,57,43,.14); color:#C0392B; border:1px solid rgba(192,57,43,.35);
+    cursor:pointer; font-family:inherit; font-size:13px; font-weight:700;
+    width:36px; height:36px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; padding:0;
   }
   .mk-toast{
     position:fixed; left:50%; bottom:92px; transform:translateX(-50%) translateY(8px);
@@ -5879,7 +5896,30 @@ const AUDIO_SEC = {}, AUDIO_SRC = {};
 const FADL = {"e75": "من قالها حين يمسي أُجير من الجن حتى يصبح", "e76a": "تكفيك من كل شيء", "e76b": "تكفيك من كل شيء", "e76c": "تكفيك من كل شيء", "e79": "من قالها من الليل موقناً بها فمات قبل أن يصبح فهو من أهل الجنة", "e80": "من قالها أربع مرات أعتقه الله من النار", "e81": "من قالها حين يمسي فقد أدى شكر ليلته", "e83": "من قالها سبع مرات كفاه الله ما أهمه من أمر الدنيا والآخرة", "e86": "من قالها ثلاث مرات لم يضره شيء", "e87": "كان حقاً على الله أن يرضيه يوم القيامة", "e91": "حُطّت خطاياه وإن كانت مثل زبد البحر", "e92": "كان كمن أعتق أربعة أنفس من ولد إسماعيل", "e97": "من قالها ثلاث مرات حين يمسي لم تضره حُمَةٌ تلك الليلة", "e98": "من صلى عليّ واحدة صلى الله عليه عشراً", "m75": "من قالها حين يصبح أُجير من الجن حتى يمسي", "m76a": "تكفيك من كل شيء", "m76b": "تكفيك من كل شيء", "m76c": "تكفيك من كل شيء", "m79": "من قالها موقناً بها فمات من يومه فهو من أهل الجنة", "m80": "من قالها أربع مرات أعتقه الله من النار", "m81": "من قالها حين يصبح فقد أدى شكر يومه", "m83": "من قالها سبع مرات كفاه الله ما أهمه من أمر الدنيا والآخرة", "m86": "من قالها ثلاث مرات لم يضره شيء", "m87": "كان حقاً على الله أن يرضيه يوم القيامة", "m91": "حُطّت خطاياه وإن كانت مثل زبد البحر", "m92": "كان كمن أعتق أربعة أنفس من ولد إسماعيل", "m93": "عدل عشر رقاب، ومائة حسنة، ومحيت عنه مائة سيئة، وحرز من الشيطان يومه", "m94": "أربع كلمات ثلاث مرات، لو وُزنت بما قيل منذ اليوم لوزنتهن", "m98": "من صلى عليّ واحدة صلى الله عليه عشراً", "s100": "لن يزال عليك من الله حافظ، ولا يقربك شيطان حتى تصبح", "s101": "من قرأهما في ليلة كفتاه", "s106a": "التسبيح والتحميد والتكبير عند النوم خيرٌ من خادم", "s106b": "التسبيح والتحميد والتكبير عند النوم خيرٌ من خادم", "s106c": "التسبيح والتحميد والتكبير عند النوم خيرٌ من خادم", "s110": "سورة الملك ثلاثون آية شفعت لرجل حتى غُفر له", "s111": "من قالها ثم مات من ليلته مات على الفطرة"};
 const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
 const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-let listenAudio = null, listenKey = null;
+let listenAudio = null, listenKey = null, apSpeed = 1;
+const AP_SPEEDS = [1, 1.25, 1.5];
+function speedLabel(sp){ return toAr(sp).replace(".", "٫") + "×"; }
+function updateMediaSession(key){
+  if (!("mediaSession" in navigator)) return;
+  try{
+    const sec = AUDIO_SEC[key];
+    const item = sec && ATHKAR_DATA[sec] ? ATHKAR_DATA[sec].items.find(it => it.id === key) : null;
+    const raw = item ? sharePlain(item.text) : "ذكر";
+    const title = raw.length > 60 ? raw.slice(0, 60) + "…" : raw;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: title,
+      artist: AUDIO_RECITER[sec] || "مُذَكِّرٌ",
+      album: sec && ATHKAR_DATA[sec] ? ATHKAR_DATA[sec].title : "مُذَكِّرٌ — الأذكار"
+    });
+    navigator.mediaSession.setActionHandler("play", () => { if (listenAudio) listenAudio.play().catch(() => {}); });
+    navigator.mediaSession.setActionHandler("pause", () => { if (listenAudio) listenAudio.pause(); });
+    navigator.mediaSession.setActionHandler("stop", () => apStop());
+    navigator.mediaSession.setActionHandler("nexttrack", apState ? () => apNext() : null);
+    navigator.mediaSession.setActionHandler("previoustrack", (apState && apState.idx > 0) ? () => {
+      apState.idx -= 1; const k = apState.queue[apState.idx]; playClip(k); syncAutoUI(); apScrollTo(k);
+    } : null);
+  }catch(e){}
+}
 function listenBtnHTML(id){
   if (!AUDIO_SRC[id]) return '';
   return '<button type="button" class="listen-btn" data-listen-key="' + id + '" aria-label="استماع">' + PLAY_SVG + '</button>';
@@ -5910,7 +5950,9 @@ function playClip(key){
   listenKey = key;
   const a = new Audio(AUDIO_SRC[key]);
   a.preload = "auto";
+  a.playbackRate = apSpeed;
   listenAudio = a;
+  updateMediaSession(key);
   a.addEventListener("timeupdate", syncListenUI);
   a.addEventListener("loadedmetadata", syncListenUI);
   a.addEventListener("play", syncListenUI);
@@ -5995,10 +6037,17 @@ function apDockEl(){
   dock.innerHTML = '<div class="ap-dock-in"><div class="ap-dock-bar">' +
     '<button type="button" class="ap-dock-btn ap-pause-btn" id="apPauseBtn" aria-label="إيقاف مؤقت / استئناف">' + PAUSE_SVG + '</button>' +
     '<div class="ap-dock-text"><div class="a" id="apDockPos"></div><div class="b" id="apDockSub"></div></div>' +
+    '<button type="button" class="ap-speed-btn" id="apSpeedBtn" aria-label="تغيير سرعة التشغيل">' + speedLabel(apSpeed) + '</button>' +
     '<button type="button" class="ap-dock-btn ap-stop-btn" id="apStopBtn" aria-label="إيقاف التشغيل المتتابع">' + STOP_SVG + '</button>' +
     '</div></div>';
   document.body.appendChild(dock);
   dock.querySelector("#apPauseBtn").addEventListener("click", apTogglePause);
+  dock.querySelector("#apSpeedBtn").addEventListener("click", () => {
+    const ni = (AP_SPEEDS.indexOf(apSpeed) + 1) % AP_SPEEDS.length;
+    apSpeed = AP_SPEEDS[ni];
+    if (listenAudio) listenAudio.playbackRate = apSpeed;
+    dock.querySelector("#apSpeedBtn").textContent = speedLabel(apSpeed);
+  });
   dock.querySelector("#apStopBtn").addEventListener("click", () => apStop());
   return dock;
 }
@@ -6369,7 +6418,8 @@ function switchTab(tab){
 /* ================= السبحة (محلية فقط — لا مزامنة مع البوت) ================= */
 const MISBAHA_KEY = "mudhakir_misbaha_v1";
 const MISBAHA_SEL_KEY = "mudhakir_misbaha_sel";
-const MISBAHA_PRESETS = ["سبحان الله", "الحمد لله", "الله أكبر", "الصلاة على النبي ﷺ"];
+const MISBAHA_PRESETS = ["سبحان الله", "الحمد لله", "الله أكبر", "الصلاة على النبي ﷺ", "أستغفر الله"];
+const CUSTOM_DHIKR_KEY = "__custom__";
 const MISBAHA_TARGETS = [33, 100, 500, 1000, 0];
 const MB_RING_C = 2 * Math.PI * 84;
 let misbahaStore = {};
@@ -6380,7 +6430,14 @@ function loadMisbaha(){
   try{ const s = JSON.parse(localStorage.getItem(MISBAHA_KEY) || "{}"); if (s && typeof s === "object") misbahaStore = s; }catch(e){}
   try{
     const sel = JSON.parse(localStorage.getItem(MISBAHA_SEL_KEY) || "null");
-    if (sel && sel.dhikr){ misbahaSel = sel.dhikr; misbahaCustom = sel.custom || ""; }
+    if (sel && sel.dhikr){
+      if (MISBAHA_PRESETS.includes(sel.dhikr) || sel.dhikr === CUSTOM_DHIKR_KEY){
+        misbahaSel = sel.dhikr; misbahaCustom = sel.custom || "";
+      } else {
+        misbahaSel = CUSTOM_DHIKR_KEY;
+        misbahaCustom = sel.custom || (sel.dhikr === "حُرّ" ? "" : sel.dhikr);
+      }
+    }
   }catch(e){}
 }
 function persistMisbaha(){
@@ -6399,11 +6456,14 @@ function misbahaEntry(dhikr){
   misbahaStore[dhikr] = e;
   return e;
 }
+function misbahaLabel(){
+  return misbahaSel === CUSTOM_DHIKR_KEY ? (misbahaCustom || "ذكر حُرّ") : misbahaSel;
+}
 function renderMisbaha(){
   loadMisbaha();
   const e = misbahaEntry(misbahaSel);
   persistMisbaha();
-  const isCustom = !MISBAHA_PRESETS.includes(misbahaSel);
+  const isCustom = misbahaSel === CUSTOM_DHIKR_KEY;
   let html = '<div class="sec-head"><h2 class="sec-title">السبحة</h2>' +
     '<p class="sec-date">' + esc(dateLine()) + '</p>' + '<p class="sec-date sec-hijri">' + esc(hijriLine()) + '</p></div>' +
     '<div class="misbaha-wrap">' +
@@ -6414,7 +6474,7 @@ function renderMisbaha(){
     '</div>' +
     '<div class="mb-custom" id="mbCustomWrap" style="display:' + (isCustom ? 'block' : 'none') + '">' +
       '<input class="search-input" id="mbCustomInput" type="text" placeholder="اكتب الذكر هنا" value="' +
-      esc(isCustom ? misbahaSel : misbahaCustom) + '" /></div>' +
+      esc(misbahaCustom) + '" /></div>' +
     '<div class="sec-chips" id="mbTargetChips">' +
       MISBAHA_TARGETS.map(t => '<button type="button" class="sec-chip' + (e.target === t ? ' on' : '') +
         '" data-target="' + t + '">' + (t === 0 ? "بدون هدف" : toAr(t)) + '</button>').join("") +
@@ -6428,7 +6488,7 @@ function renderMisbaha(){
             'stroke-linecap="round" stroke-dasharray="' + MB_RING_C + '" stroke-dashoffset="' + MB_RING_C + '"></circle>' +
         '</svg>' +
         '<span class="mb-count" id="mbCount">' + String(e.count) + '</span>' +
-        '<span class="mb-dhikr" id="mbDhikrName">' + esc(misbahaSel) + '</span>' +
+        '<span class="mb-dhikr" id="mbDhikrName">' + esc(misbahaLabel()) + '</span>' +
       '</button>' +
     '</div>' +
     '<div class="mb-stats"><span>الجولة: <b id="mbRound">' + toAr(e.round) + '</b></span>' +
@@ -6441,7 +6501,7 @@ function renderMisbaha(){
     b.addEventListener("click", () => {
       const d = b.getAttribute("data-dhikr");
       if (d === "__custom__"){
-        misbahaSel = misbahaCustom ? misbahaCustom : "حُرّ";
+        misbahaSel = CUSTOM_DHIKR_KEY;
         persistMisbaha(); renderMisbaha();
         const inp = document.getElementById("mbCustomInput");
         if (inp) inp.focus();
@@ -6458,11 +6518,8 @@ function renderMisbaha(){
   const inp = document.getElementById("mbCustomInput");
   if (inp) inp.addEventListener("input", () => {
     misbahaCustom = inp.value.trim();
-    if (misbahaCustom){
-      misbahaSel = misbahaCustom;
-      const name = document.getElementById("mbDhikrName");
-      if (name) name.textContent = misbahaSel;
-    }
+    const name = document.getElementById("mbDhikrName");
+    if (name) name.textContent = misbahaLabel();
     persistMisbaha();
   });
   const circle = document.getElementById("mbCircle");
@@ -7070,11 +7127,20 @@ function markerChipLabel(){
 function markerChipHTML(){
   if (!marker) return "";
   return '<div class="q-marker-row"><button class="q-marker-chip" type="button" id="mkChip">' +
-    markerChipLabel() + '</button></div>';
+    markerChipLabel() + '</button><button class="q-marker-del" type="button" id="mkDel" aria-label="إزالة علامة هنا وقفت">✕</button></div>';
+}
+function clearMarker(){
+  marker = null;
+  try{ localStorage.removeItem(MARKER_KEY); }catch(e){}
+  document.querySelectorAll(".q-marker").forEach(el => el.remove());
+  refreshMarkerChip();
+  showShareToast("تمت إزالة علامة «هنا وقفت»");
 }
 function bindMarkerChip(){
   const c = document.getElementById("mkChip");
   if (c) c.addEventListener("click", () => { if (marker) openBrowse(marker.page); });
+  const d = document.getElementById("mkDel");
+  if (d) d.addEventListener("click", clearMarker);
 }
 function refreshMarkerChip(){
   const chip = document.getElementById("mkChip");
@@ -7144,7 +7210,7 @@ function renderBrowse(){
     '<button class="q-btn" type="button" id="bPrev">السابق</button>' +
     '<button class="q-btn" type="button" id="bSurahBtn">السورة ▾</button>' +
     '<button class="q-btn" type="button" id="bNext">التالي</button>' +
-    (botRange ? '<button class="q-btn" type="button" id="bToWird">الورد</button>' : '') +
+    (botRange ? '<button class="q-btn" type="button" id="bToWird">الورد</button>' : '<button class="q-btn" type="button" id="bToHome">الرئيسية</button>') +
     '</div>' +
     '</div>' +
     '</div>';
@@ -7165,6 +7231,11 @@ function renderBrowse(){
     qView = "wird"; renderQuran();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+  const th = document.getElementById("bToHome");
+  if (th) th.addEventListener("click", () => {
+    qView = "wird"; quranMode = "home"; renderQuran();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   const stage = document.getElementById("bWrap");
   let tx = null, ty = null;
   stage.addEventListener("touchstart", ev => {
@@ -7183,6 +7254,42 @@ function renderBrowse(){
   }, { passive: true });
   updateBrowseHead();
   initReaderChrome(contentEl.querySelector(".q-reader"));
+}
+
+/* ================= المفضلة (الأدعية والأحاديث) ================= */
+const FAV_KEY = "mudhakir_favs_v1";
+let favStore = null;
+function loadFavs(){
+  if (favStore) return favStore;
+  try{
+    const f = JSON.parse(localStorage.getItem(FAV_KEY) || "{}");
+    favStore = (f && typeof f === "object") ? f : {};
+  }catch(e){ favStore = {}; }
+  return favStore;
+}
+function isFav(key){ return !!loadFavs()[key]; }
+function toggleFav(key){
+  const f = loadFavs();
+  if (f[key]) delete f[key]; else f[key] = 1;
+  try{ localStorage.setItem(FAV_KEY, JSON.stringify(f)); }catch(e){}
+  return !!f[key];
+}
+function favBtnHTML(key){
+  const on = isFav(key);
+  return '<button type="button" class="fav-btn' + (on ? ' on' : '') + '" data-fav-key="' + key +
+    '" aria-label="حفظ في المفضلة">' + (on ? '★' : '☆') + '</button>';
+}
+function bindFavButtons(){
+  contentEl.querySelectorAll(".fav-btn").forEach(b => {
+    b.addEventListener("click", ev => {
+      ev.stopPropagation();
+      const key = b.getAttribute("data-fav-key");
+      const on = toggleFav(key);
+      b.classList.toggle("on", on);
+      b.textContent = on ? "★" : "☆";
+      showShareToast(on ? "★ أُضيفت إلى المفضلة" : "أُزيلت من المفضلة");
+    });
+  });
 }
 
 /* ================= متفرّقة (بلا عدّادات — تصفّح وبحث) ================= */
@@ -7302,10 +7409,11 @@ function renderMiscChapter(){
     SHARE_TEXTS["m:" + it.id] = sharePlain(it.text) +
       (it.source ? "\n\n" + sharePlain(it.source) : "");
     html += '<article class="card read-card' + (miscState.highlight === it.id ? ' hl' : '') + '" id="mi' + it.id + '">' +
-      '<div class="card-main"><div class="share-strip">' + shareBtnHTML("m:" + it.id) + '</div><p class="read-text dua-c">' + fmtDua(it.text) + '</p>' + (it.source ? '<p class="virtue src-line">' + esc(it.source) + '</p>' : '') + '</div></article>';
+      '<div class="card-main"><div class="share-strip">' + favBtnHTML("m:" + found.chapter.id + ":" + it.id) + shareBtnHTML("m:" + it.id) + '</div><p class="read-text dua-c">' + fmtDua(it.text) + '</p>' + (it.source ? '<p class="virtue src-line">' + esc(it.source) + '</p>' : '') + '</div></article>';
   });
   html += '</div>';
   contentEl.innerHTML = html;
+  bindFavButtons();
   bindShareButtons();
   document.getElementById("miscBack").addEventListener("click", () => {
     miscState.level = "cat"; miscState.cat = found.ci; miscState.highlight = null; renderMisc();
@@ -7326,25 +7434,128 @@ function openMiscChapter(chapterId, itemId){
 }
 
 /* ================= الأحاديث (المكتبة المعتمدة: hadith/dataset.json) ================= */
-let hadithState = { level: "home", sec: -1 };
+let hadithState = { level: "home", sec: -1, query: "", highlight: -1 };
+let hadithIndex = null;
 function stripBrackets(s){ return String(s).split("﴿").join("").split("﴾").join(""); }
+function buildHadithIndex(){
+  if (hadithIndex) return hadithIndex;
+  hadithIndex = [];
+  HADITH_DATA.forEach((sec, si) => {
+    sec.items.forEach((it, ii) => {
+      hadithIndex.push({
+        si: si, ii: ii,
+        nH: normalizeAr(it.h || ""), nText: normalizeAr(it.text || ""),
+        nNarr: normalizeAr(it.narrator || "")
+      });
+    });
+  });
+  return hadithIndex;
+}
 function renderHadith(){
-  if (hadithState.level === "sec") renderHadithSection();
+  if (hadithState.level === "favs") renderHadithFavs();
+  else if (hadithState.level === "sec") renderHadithSection();
   else renderHadithHome();
 }
-function renderHadithHome(){
-  let html = miscHeadHTML("الأحاديث") + '<div class="rows">';
+function hadithListHTML(){
+  const q = normalizeAr(hadithState.query.trim());
+  if (q){
+    const hits = buildHadithIndex().filter(e => e.nH.includes(q) || e.nText.includes(q) || e.nNarr.includes(q));
+    if (!hits.length) return '<p class="virtue">لا أحاديث مطابقة لبحثك.</p>';
+    let html = '<p class="progress-text">نتائج البحث: ' + toAr(hits.length) + '</p>';
+    hits.slice(0, 60).forEach(e => {
+      const sec = HADITH_DATA[e.si], it = sec.items[e.ii];
+      const snippet = it.text.length > 95 ? it.text.slice(0, 95) + "…" : it.text;
+      html += '<button class="row-card" type="button" data-hgo="' + e.si + ':' + e.ii + '">' +
+        '<span class="result-main"><span class="result-text">' + stripBrackets(esc(snippet)) + '</span>' +
+        '<span class="result-path">' + esc(sec.name) + (it.h ? ' ← ' + esc(it.h) : '') + '</span></span></button>';
+    });
+    return html;
+  }
+  const favCount = Object.keys(loadFavs()).length;
+  let html = "";
+  if (favCount > 0){
+    html += '<button class="row-card" type="button" id="favsOpenBtn">' +
+      '<span class="row-title">⭐ المفضلة المحفوظة</span>' +
+      '<span class="row-count">' + toAr(favCount) + ' عنصر</span></button>';
+  }
   HADITH_DATA.forEach((sec, si) => {
     html += '<button class="row-card" type="button" data-hsec="' + si + '">' +
       '<span class="row-title">' + esc(sec.name) + '</span>' +
       '<span class="row-count">' + toAr(sec.items.length) + (sec.items.length === 1 ? ' حديث' : ' حديثاً') + '</span></button>';
   });
-  html += '</div>';
-  contentEl.innerHTML = html;
+  return html;
+}
+function bindHadithHomeList(){
+  const fb = document.getElementById("favsOpenBtn");
+  if (fb) fb.addEventListener("click", () => {
+    hadithState.level = "favs"; renderHadith(); window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   contentEl.querySelectorAll("[data-hsec]").forEach(b => b.addEventListener("click", () => {
-    hadithState.level = "sec"; hadithState.sec = +b.getAttribute("data-hsec");
+    hadithState.level = "sec"; hadithState.sec = +b.getAttribute("data-hsec"); hadithState.highlight = -1;
     renderHadith(); window.scrollTo({ top: 0, behavior: "smooth" });
   }));
+  contentEl.querySelectorAll("[data-hgo]").forEach(b => b.addEventListener("click", () => {
+    const parts = b.getAttribute("data-hgo").split(":");
+    hadithState.level = "sec"; hadithState.sec = +parts[0]; hadithState.highlight = +parts[1];
+    renderHadith();
+  }));
+}
+function renderHadithHome(){
+  let html = miscHeadHTML("الأحاديث") +
+    '<div class="search-wrap"><input class="search-input" id="hadithSearch" type="search" placeholder="ابحث في الأحاديث أو الرواة…" value="' + esc(hadithState.query) + '" autocomplete="off"></div>' +
+    '<div class="rows" id="hadithList">' + hadithListHTML() + '</div>';
+  contentEl.innerHTML = html;
+  const inp = document.getElementById("hadithSearch");
+  inp.addEventListener("input", () => {
+    hadithState.query = inp.value;
+    document.getElementById("hadithList").innerHTML = hadithListHTML();
+    bindHadithHomeList();
+  });
+  bindHadithHomeList();
+}
+function renderHadithFavs(){
+  const favs = Object.keys(loadFavs());
+  let html = miscHeadHTML("⭐ المفضلة") +
+    '<div class="misc-nav"><button class="q-btn" type="button" id="hadithBack">→ رجوع</button></div>' +
+    '<div class="cards">';
+  let count = 0;
+  favs.forEach(k => {
+    if (k.startsWith("h:")){
+      const p = k.split(":"), si = +p[1], ii = +p[2];
+      const sec = HADITH_DATA[si], it = sec && sec.items[ii];
+      if (!it) return;
+      count++;
+      SHARE_TEXTS[k] = [it.h, it.text, it.narrator ? "الراوي: " + it.narrator : "", it.meta]
+        .filter(x => x && String(x).trim()).map(sharePlain).join("\n\n");
+      html += '<article class="card read-card"><div class="card-main">' +
+        '<div class="share-strip">' + favBtnHTML(k) + shareBtnHTML(k) + '</div>' +
+        '<h3 class="read-head">' + esc(it.h) + '</h3>' +
+        '<p class="read-text">' + stripBrackets(esc(it.text)) + '</p>' +
+        '<p class="virtue">الراوي: ' + esc(it.narrator) + '</p>' +
+        '<p class="virtue src-line">' + esc(it.meta) + '</p></div></article>';
+    } else if (k.startsWith("m:")){
+      const p = k.split(":"), chId = +p[1], itId = +p[2];
+      const found = findChapter(chId);
+      const it = found && found.chapter.items.find(x => x.id === itId);
+      if (!it) return;
+      count++;
+      const sk = "m:" + it.id;
+      SHARE_TEXTS[sk] = sharePlain(it.text) + (it.source ? "\n\n" + sharePlain(it.source) : "");
+      html += '<article class="card read-card"><div class="card-main">' +
+        '<div class="share-strip">' + favBtnHTML(k) + shareBtnHTML(sk) + '</div>' +
+        '<h3 class="read-head">' + esc(found.chapter.title) + '</h3>' +
+        '<p class="read-text dua-c">' + fmtDua(it.text) + '</p>' +
+        (it.source ? '<p class="virtue src-line">' + esc(it.source) + '</p>' : '') + '</div></article>';
+    }
+  });
+  if (!count) html += '<p class="virtue">لا عناصر محفوظة في المفضلة بعد.</p>';
+  html += '</div>';
+  contentEl.innerHTML = html;
+  bindFavButtons();
+  bindShareButtons();
+  document.getElementById("hadithBack").addEventListener("click", () => {
+    hadithState.level = "home"; renderHadith(); window.scrollTo({ top: 0, behavior: "smooth" });
+  });
 }
 function renderHadithSection(){
   const sec = HADITH_DATA[hadithState.sec];
@@ -7352,11 +7563,12 @@ function renderHadithSection(){
     '<div class="misc-nav"><button class="q-btn" type="button" id="hadithBack">→ كل الأقسام</button></div>' +
     '<div class="cards">';
   sec.items.forEach((it, ii) => {
-    SHARE_TEXTS["h:" + hadithState.sec + ":" + ii] =
+    const hKey = "h:" + hadithState.sec + ":" + ii;
+    SHARE_TEXTS[hKey] =
       [it.h, it.text, it.narrator ? "الراوي: " + it.narrator : "", it.meta]
         .filter(x => x && String(x).trim()).map(sharePlain).join("\n\n");
-    html += '<article class="card read-card"><div class="card-main">' +
-      '<div class="share-strip">' + shareBtnHTML("h:" + hadithState.sec + ":" + ii) + '</div>' +
+    html += '<article class="card read-card' + (hadithState.highlight === ii ? ' hl' : '') + '" id="hi' + ii + '"><div class="card-main">' +
+      '<div class="share-strip">' + favBtnHTML(hKey) + shareBtnHTML(hKey) + '</div>' +
       '<h3 class="read-head">' + esc(it.h) + '</h3>' +
       '<p class="read-text">' + stripBrackets(esc(it.text)) + '</p>' +
       '<p class="virtue">الراوي: ' + esc(it.narrator) + '</p>' +
@@ -7366,16 +7578,28 @@ function renderHadithSection(){
   });
   html += '</div>';
   contentEl.innerHTML = html;
+  bindFavButtons();
   bindShareButtons();
   document.getElementById("hadithBack").addEventListener("click", () => {
-    hadithState.level = "home"; renderHadith();
+    hadithState.level = "home"; hadithState.highlight = -1; renderHadith();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+  if (hadithState.highlight >= 0){
+    const el = document.getElementById("hi" + hadithState.highlight);
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ block: "center", behavior: "smooth" }));
+  }
 }
 
 /* ================= التهيئة ================= */
+function defaultSectionByTime(){
+  const h = new Date().getHours();
+  if (h >= 4 && h < 14) return "morning";
+  if (h >= 14 && h < 21) return "evening";
+  return "sleep";
+}
 function init(){
   if (tg){ try{ tg.ready(); tg.expand(); }catch(e){} }
+  currentSection = defaultSectionByTime();
   initTheme();
   initCounts();
   loadBotRange();
@@ -7415,6 +7639,9 @@ function init(){
     }
   }catch(e){}
   switchTab(initial);
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
 }
 init();
 </script>
