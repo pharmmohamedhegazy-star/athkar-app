@@ -1,6 +1,12 @@
-const CACHE_NAME = "mudhakir-app-v1";
+const CACHE_NAME = "mudhakir-app-v2";
 const MEDIA_CACHE = "mudhakir-media-v1";
-const CORE_ASSETS = ["./athkar_mini_app.html", "./manifest.webmanifest", "./icon.svg"];
+const CORE_ASSETS = [
+  "./athkar_mini_app.html",
+  "./manifest.webmanifest",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-180.png"
+];
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -32,7 +38,6 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // On-demand cache for audio clips and Quran page images
   if (url.pathname.includes("/audio/") ||
       url.hostname.includes("cdn.jsdelivr.net") ||
       url.hostname.includes("raw.githubusercontent.com")) {
@@ -40,7 +45,6 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Network-first for app shell so updates arrive immediately while working offline
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(req).then(resp => {
