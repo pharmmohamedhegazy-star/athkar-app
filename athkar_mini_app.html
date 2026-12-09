@@ -5718,7 +5718,7 @@ function esc(s){
 }
 function haptic(type){
   try{
-    if (type !== "success" && navigator.vibrate) navigator.vibrate(25);
+    if (navigator.vibrate) navigator.vibrate(type === "success" ? [35, 50, 45] : 25);
     if (tg && tg.HapticFeedback){
       if (type === "success") tg.HapticFeedback.notificationOccurred("success");
       else tg.HapticFeedback.impactOccurred("light");
