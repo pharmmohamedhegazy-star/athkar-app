@@ -5705,10 +5705,10 @@ const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp 
 /* ================= أدوات ================= */
 const AR_DIGITS = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
 function toAr(n){ return String(n).replace(/[0-9]/g, d => AR_DIGITS[+d]); }
-function todayKey(){
-  const d = new Date();
+function dateKey(d){
   return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
 }
+function todayKey(){ return dateKey(new Date()); }
 function dayOfYear(){
   const now = new Date();
   return Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
@@ -5728,27 +5728,59 @@ function haptic(type){
 
 /* ================= حالة العدادات ================= */
 let counts = {};
-function allItems(){
-  const list = [];
-  COUNTER_SECTIONS.forEach(cat => ATHKAR_DATA[cat].items.forEach(it => list.push(it)));
-  return list;
+/* يوم كل قسم: الصباح والصلاة يتجددان عند منتصف الليل، أما المساء والنوم
+   فعند الرابعة فجراً — حتى لا ينقطع من يقرأهما حول منتصف الليل. */
+const SECTION_DAY_START_HOUR = { morning: 0, evening: 4, sleep: 4, salah: 0 };
+let countDays = {};  /* {القسم: مفتاح اليوم الذي تخصّه عدّاداته} */
+let shownDay = "";   /* اليوم المعروض في ترويسة الشاشة */
+function sectionDayKey(cat){
+  const d = new Date();
+  if (d.getHours() < SECTION_DAY_START_HOUR[cat]) d.setDate(d.getDate() - 1);
+  return dateKey(d);
+}
+function resetSection(cat){
+  ATHKAR_DATA[cat].items.forEach(it => { counts[it.id] = it.target; });
 }
 function initCounts(){
   counts = {};
-  allItems().forEach(it => { counts[it.id] = it.target; });
-  try{
-    const saved = JSON.parse(localStorage.getItem(COUNTS_KEY) || "null");
-    if (saved && saved.date === todayKey() && saved.state){
-      Object.keys(counts).forEach(id => {
-        const v = saved.state[id];
-        if (typeof v === "number" && v >= 0) counts[id] = v;
-      });
-    }
-  }catch(e){/* التخزين غير متاح */}
+  shownDay = todayKey();
+  let saved = null;
+  try{ saved = JSON.parse(localStorage.getItem(COUNTS_KEY) || "null"); }catch(e){/* التخزين غير متاح */}
+  COUNTER_SECTIONS.forEach(cat => {
+    countDays[cat] = sectionDayKey(cat);
+    resetSection(cat);
+    if (!saved || !saved.state) return;
+    /* الحفظ القديم (بلا days) كان بتاريخ واحد لكل الأقسام */
+    const sameDay = saved.days ? saved.days[cat] === countDays[cat]
+      : (saved.date === countDays[cat] || saved.date === shownDay);
+    if (!sameDay) return;
+    ATHKAR_DATA[cat].items.forEach(it => {
+      const v = saved.state[it.id];
+      if (typeof v === "number" && v >= 0) counts[it.id] = v;
+    });
+  });
 }
 function persistCounts(){
-  try{ localStorage.setItem(COUNTS_KEY, JSON.stringify({ date: todayKey(), state: counts })); }
+  try{ localStorage.setItem(COUNTS_KEY, JSON.stringify({ date: todayKey(), days: countDays, state: counts })); }
   catch(e){/* التخزين غير متاح */}
+}
+/* التطبيق قد يبقى مفتوحاً أياماً: صفّر كل قسم انتهى يومه، وحدّث الشاشة.
+   تُستدعى عند العودة للتطبيق، وكل نصف دقيقة، وقبل احتساب أي ضغطة. */
+function rollDay(){
+  const stale = COUNTER_SECTIONS.filter(cat => countDays[cat] !== sectionDayKey(cat));
+  const newDate = shownDay !== todayKey();
+  if (!stale.length && !newDate) return;
+  shownDay = todayKey();
+  stale.forEach(cat => { resetSection(cat); countDays[cat] = sectionDayKey(cat); });
+  if (stale.length) persistCounts();
+  if (currentTab === "athkar") renderSection(currentSection);
+  else if (currentTab === "wird" && newDate) renderWird();
+}
+function watchDay(){
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) rollDay(); });
+  window.addEventListener("pageshow", rollDay);
+  window.addEventListener("focus", rollDay);
+  setInterval(rollDay, 30000);
 }
 
 /* ================= المظهر (الوضع الليلي) ================= */
@@ -6210,7 +6242,7 @@ function renderSection(cat){
       if (s && s !== cat){ apStop(); renderSection(s); window.scrollTo({ top: 0, behavior: "smooth" }); }
     }));
   document.getElementById("resetBtn").addEventListener("click", () => {
-    data.items.forEach(it => { counts[it.id] = it.target; });
+    resetSection(cat);
     persistCounts(); renderSection(cat);
   });
   const playAllBtn = document.getElementById("playAllBtn");
@@ -6353,6 +6385,7 @@ function bindCards(){
   bindListenButtons();
 }
 function tapItem(id){
+  rollDay();
   if (counts[id] === undefined || counts[id] <= 0) return;
   markHintSeen();
   const hintEl = contentEl.querySelector(".tap-hint");
@@ -7655,6 +7688,7 @@ function init(){
     }
   }catch(e){}
   switchTab(initial);
+  watchDay();
   initPwaInstall();
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
     navigator.serviceWorker.register("sw.js").catch(() => {});
