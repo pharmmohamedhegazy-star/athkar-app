@@ -83,6 +83,11 @@
     background:var(--done-bg); border:1px solid var(--done-border);
     color:var(--primary); font-weight:700; font-size:15px;
   }
+  .bot-line{margin-top:8px; font-size:14px; font-weight:500;}
+  .bot-line button{
+    min-height:44px; padding:8px 18px; border:0; border-radius:12px; cursor:pointer;
+    background:var(--primary); color:var(--card); font:inherit; font-weight:700;
+  }
 
   /* ===== البطاقات ===== */
   .cards{display:flex; flex-direction:column; gap:14px; padding:14px 0 8px;}
@@ -5783,6 +5788,67 @@ function watchDay(){
   setInterval(rollDay, 30000);
 }
 
+/* ================= إبلاغ البوت بإتمام القسم =================
+   داخل تيليجرام: يُرسل الإتمام تلقائياً مع initData الموقّعة من تيليجرام.
+   في الموقع، أو إن تعذّر الإرسال: زر يفتح البوت برابط يسجّل الإتمام.
+   عنوان خدمة البوت بلا شرطة أخيرة؛ فارغ = الزر وحده. لا يُقرأ من رابط
+   الصفحة أبداً: رابط خبيث كان سيستلم به هوية المستخدم. */
+const BOT_API_URL = "https://mudhakir-bot-production.up.railway.app";
+const BOT_SECTIONS = ["morning", "evening", "sleep"];
+const BOT_DONE_KEY = "mudhakir_bot_done_v1"; /* {القسم: آخر يوم سجّله البوت} */
+let botDone = {};
+const botSending = {};
+function loadBotDone(){
+  try{ botDone = JSON.parse(localStorage.getItem(BOT_DONE_KEY) || "{}") || {}; }catch(e){/* التخزين غير متاح */}
+}
+function canAutoReport(){ return !!(BOT_API_URL && tg && tg.initData); }
+function doneBannerHTML(cat){
+  return '<div class="done-banner" id="doneBanner">أتممتَ ' + esc(ATHKAR_DATA[cat].title) +
+    ' — تقبّل الله منك 🤲<div class="bot-line" aria-live="polite"></div></div>';
+}
+function updateBotLine(){
+  const line = contentEl.querySelector("#doneBanner .bot-line");
+  if (!line) return;
+  const cat = currentSection;
+  line.textContent = "";
+  if (!BOT_SECTIONS.includes(cat)) return;
+  if (botDone[cat] === countDays[cat]) line.textContent = "✅ سُجّل في البوت";
+  else if (botSending[cat]) line.textContent = "جارٍ التسجيل في البوت…";
+  else {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "سجّل في البوت";
+    b.addEventListener("click", () => {
+      const u = SHARE_BOT_LINK + "?start=done_" + cat + "_" + countDays[cat];
+      if (tg && tg.initData && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, "_blank");
+    });
+    line.appendChild(b);
+  }
+}
+/* يرسل كل قسم مكتمل لم يؤكده البوت بعد: عند الإتمام، وعند الفتح، وعند عودة الشبكة */
+function reportCompletions(){
+  if (canAutoReport()) BOT_SECTIONS.forEach(cat => {
+    const day = countDays[cat];
+    const p = sectionProgress(cat);
+    if (p.done !== p.total || botDone[cat] === day || botSending[cat]) return;
+    botSending[cat] = true;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15000);
+    /* نص عادي لا application/json: يبقى الطلب بسيطاً بلا استئذان CORS مسبق */
+    fetch(BOT_API_URL + "/api/complete", { method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify({ initData: tg.initData, section: cat, day: day }) })
+      .then(r => {
+        if (!r.ok) return;
+        botDone[cat] = day;
+        try{ localStorage.setItem(BOT_DONE_KEY, JSON.stringify(botDone)); }catch(e){/* التخزين غير متاح */}
+      })
+      .catch(() => {/* يبقى الزر متاحاً، ويُعاد الإرسال لاحقاً */})
+      .finally(() => { clearTimeout(timer); botSending[cat] = false; updateBotLine(); });
+  });
+  updateBotLine();
+}
+
 /* ================= المظهر (الوضع الليلي) ================= */
 function systemTheme(){
   if (tg && tg.colorScheme) return tg.colorScheme;
@@ -6208,7 +6274,7 @@ function renderSection(cat){
   const data = ATHKAR_DATA[cat];
   const p = sectionProgress(cat);
   const bannerHTML = (p.done === p.total && p.total > 0)
-    ? '<div class="done-banner" id="doneBanner">أتممتَ ' + esc(data.title) + ' — تقبّل الله منك 🤲</div>' : '';
+    ? doneBannerHTML(cat) : '';
   let html = '<div class="sec-head"><h2 class="sec-title">' + esc(data.title) + '</h2>' +
     '<p class="sec-date">' + esc(dateLine()) + '</p>' + '<p class="sec-date sec-hijri">' + esc(hijriLine()) + '</p>' +
     chipsHTML(cat) +
@@ -6236,6 +6302,7 @@ function renderSection(cat){
   html += '</div>';
   contentEl.innerHTML = html;
   bindCards();
+  updateBotLine();
   contentEl.querySelectorAll(".sec-chip").forEach(b =>
     b.addEventListener("click", () => {
       const s = b.getAttribute("data-sec");
@@ -6406,14 +6473,14 @@ function tapItem(id){
         if (ctr) ctr.innerHTML = '<span>✓</span>';
         const p = sectionProgress(currentSection);
         if (p.done === p.total && p.total > 0 && !document.getElementById("doneBanner")){
-          const data = ATHKAR_DATA[currentSection];
-          const bHtml = '<div class="done-banner" id="doneBanner">أتممتَ ' + esc(data.title) + ' — تقبّل الله منك 🤲</div>';
+          const bHtml = doneBannerHTML(currentSection);
           const div = contentEl.querySelector(".extra-divider");
           if (div) div.insertAdjacentHTML("beforebegin", bHtml);
           else {
             const cardsEl = contentEl.querySelector(".cards");
             if (cardsEl) cardsEl.insertAdjacentHTML("beforeend", bHtml);
           }
+          reportCompletions();
         }
       } else if (ctr){
         const remEl = ctr.querySelector(".rem");
@@ -7687,8 +7754,11 @@ function init(){
       cacheBotRange(f, tt);
     }
   }catch(e){}
+  loadBotDone();
   switchTab(initial);
   watchDay();
+  reportCompletions();
+  window.addEventListener("online", reportCompletions);
   initPwaInstall();
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
     navigator.serviceWorker.register("sw.js").catch(() => {});
